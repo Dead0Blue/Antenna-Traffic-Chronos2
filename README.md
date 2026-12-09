@@ -43,9 +43,28 @@ pip install chronos-forecasting torch pandas matplotlib seaborn scikit-learn ope
    python visualize_results.py
    ```
 
+## Rolling-origin benchmark (out of sample)
+
+`forecast_traffic.py` scores one forecast per sector, for the last week of the data (1 January 2024, a holiday week). That is 86 points from a single week, with no baseline to compare against. `rolling_benchmark.py` replaces it with a walk-forward evaluation:
+
+- **52 weekly forecast origins** (January to December 2023), expanding window, horizons of **1 and 4 weeks**.
+- **No look-ahead:** at each origin a model sees only the weeks up to that origin. Missing weeks are interpolated inside that history only, never from later values, and the MASE scale comes from data before the first origin.
+- **Models:** last-week naive, seasonal naive (52 weeks), ARIMA(1,1,1) refit per sector and per origin, and Chronos-2 zero-shot (median forecast). All models are scored on exactly the same (sector, week, horizon) points.
+- **Metrics:** RMSE, MAE, MASE and the ratio to the naive RMSE, plus Diebold-Mariano tests of Chronos-2 against each baseline (Newey-West variance, Harvey small-sample correction).
+
+```bash
+pip install -r requirements.txt
+python rolling_benchmark.py                  # full run, a few minutes on CPU
+python rolling_benchmark.py --skip-chronos   # baselines only
+```
+
+Outputs go to `results/`: `summary.md` (tables), `summary.csv`, `dm_tests.csv`, `forecasts.csv` (every forecast) and `rolling_rmse.png` (cross-sector RMSE per week).
+
 ## Repository Structure
 - `forecast_traffic.py`: Main pipeline for loading data, cleaning, and model inference.
 - `visualize_results.py`: Script to generate the performance dashboard and plots.
+- `rolling_benchmark.py`: Rolling-origin benchmark of Chronos-2 against naive, seasonal naive and ARIMA baselines.
+- `results/`: Output of the rolling-origin benchmark.
 - `explore_data.py`: Utility script for initial data exploration.
 - `prediction_results.csv`: Final output comparing actual vs. predicted values.
 - `actual_vs_predicted.png`: Correlation plot.
